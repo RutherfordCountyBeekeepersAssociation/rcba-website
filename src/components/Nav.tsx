@@ -15,6 +15,7 @@ export const Nav = () => {
     { label: "Resources", href: "#resources" },
     { label: "Contact", href: "#contact" },
     { label: "Swarm Calls", href: "/swarm-calls" },
+    { label: "Bee School", href: "/bee-school-2027" },
   ];
 
   const handleNavClick = (href: string) => {
@@ -39,7 +40,7 @@ export const Nav = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-4 xl:gap-6">
             {navLinks.map((link) => (
               <button
                 key={link.href}
@@ -59,7 +60,9 @@ export const Nav = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 text-foreground hover:text-primary transition-colors"
+            className="lg:hidden p-2 text-foreground hover:text-primary transition-colors"
+            aria-label={isOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={isOpen}
           >
             {isOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -67,7 +70,7 @@ export const Nav = () => {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="lg:hidden py-4 border-t border-border animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="flex flex-col gap-4">
               {navLinks.map((link) => (
                 <button
