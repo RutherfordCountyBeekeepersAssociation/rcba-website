@@ -81,11 +81,11 @@ const BeeSchool2027 = () => (
             <p className="mt-2 leading-relaxed">{SCHOOL_2027.building}<br /><strong>Room {SCHOOL_2027.room}</strong></p>
             <p className="mt-3 text-muted-foreground leading-relaxed">{SCHOOL_2027.address}</p>
             <Button asChild variant="outline" className="mt-6">
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SCHOOL_2027.address)}`} target="_blank" rel="noopener noreferrer">Get Directions <ExternalLink aria-hidden="true" /></a>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SCHOOL_2027.mapAddress)}`} target="_blank" rel="noopener noreferrer">Get Directions <ExternalLink aria-hidden="true" /></a>
             </Button>
           </div>
           <iframe
-            src={`https://www.google.com/maps?q=${encodeURIComponent(SCHOOL_2027.address)}&output=embed`}
+            src={`https://www.google.com/maps?q=${encodeURIComponent(SCHOOL_2027.mapAddress)}&output=embed`}
             title="Class location: Isothermal Community College, 286 ICC Loop Rd"
             className="block w-full h-80 md:h-96 border border-border rounded-lg"
             loading="lazy"

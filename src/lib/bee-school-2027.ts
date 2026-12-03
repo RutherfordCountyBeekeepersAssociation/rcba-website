@@ -8,6 +8,7 @@ export const SCHOOL_2027 = {
   building: "Engineering Technology & Workforce Development Building",
   room: "215A",
   address: "286 ICC Loop Rd, Spindale, NC 28160",
+  mapAddress: "Engineering Technology & Workforce Development Building, 286 I C C Loop Rd, Spindale, NC 28160",
   mailingAddress: "459 Railroad Ave., Rutherfordton, NC 28139",
   individualPrice: 75,
   familyPrice: 140,

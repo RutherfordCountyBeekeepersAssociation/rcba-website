@@ -5,6 +5,9 @@ describe("2027 school rules", () => {
   test("classes are at the requested ICC address", () => {
     expect(SCHOOL_2027.address).toBe("286 ICC Loop Rd, Spindale, NC 28160");
   });
+  test("maps use the full building address with spaced I C C", () => {
+    expect(SCHOOL_2027.mapAddress).toBe("Engineering Technology & Workforce Development Building, 286 I C C Loop Rd, Spindale, NC 28160");
+  });
   test("classes meet in the requested building and room", () => {
     expect(SCHOOL_2027.building).toBe("Engineering Technology & Workforce Development Building");
     expect(SCHOOL_2027.room).toBe("215A");
