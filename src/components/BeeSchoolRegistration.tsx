@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import registrationPdf from "@/assets/2027-bee-school-registration.pdf.asset.json";
 import { SCHOOL_2027, getJotformHeight } from "@/lib/bee-school-2027";
 
 export const BeeSchoolRegistration = () => {
@@ -25,6 +27,7 @@ export const BeeSchoolRegistration = () => {
     <section id="registration" className="scroll-mt-24 border-t border-border py-12 md:py-16">
       <div className="container mx-auto px-4 max-w-5xl">
         <h2 className="text-3xl md:text-4xl font-bold mb-5">Register and Pay Online</h2>
+        <p className="font-semibold text-foreground mb-3">Online registration and payment are preferred—convenient and available at no extra cost.</p>
         <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-3xl">
           Complete the form below to register. Choose Individual (${SCHOOL_2027.individualPrice}) or Family (${SCHOOL_2027.familyPrice} for two immediate family members). Payment is processed securely by Square. Your spot is confirmed once payment is complete.
         </p>
@@ -44,6 +47,20 @@ export const BeeSchoolRegistration = () => {
         <a href={SCHOOL_2027.formUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 mt-6 text-foreground underline underline-offset-4 hover:text-secondary break-words">
           Trouble with the form? Open it in a new tab <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
         </a>
+        <div className="mt-10 border-t border-border pt-8">
+          <h3 className="text-xl font-semibold mb-3">Mail-in registration</h3>
+          <p className="text-muted-foreground leading-relaxed max-w-3xl">If you prefer to register by mail, download and print the form, complete all fields, and mail it with a check payable to RCBA.</p>
+          <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
+            <Button asChild variant="outline" className="self-start h-auto min-h-11 whitespace-normal">
+              <a href={registrationPdf.url} target="_blank" rel="noopener noreferrer" download="2027_Bee_School_Registration_Form_website.pdf"> <Download className="shrink-0" aria-hidden="true" />Download Registration PDF</a>
+            </Button>
+            <address className="not-italic leading-relaxed">
+              <span className="font-semibold">Mail form and check to:</span><br />
+              RCBA<br />
+              {SCHOOL_2027.mailingAddress}
+            </address>
+          </div>
+        </div>
       </div>
     </section>
   );

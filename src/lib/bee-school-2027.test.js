@@ -2,6 +2,16 @@ import { describe, expect, test } from "bun:test";
 import { getJotformHeight, getSchoolCountdown, SCHOOL_2027 } from "./bee-school-2027";
 
 describe("2027 school rules", () => {
+  test("classes are at the requested ICC address", () => {
+    expect(SCHOOL_2027.address).toBe("286 ICC Loop Rd, Spindale, NC 28160");
+  });
+  test("classes meet in the requested building and room", () => {
+    expect(SCHOOL_2027.building).toBe("Engineering Technology & Workforce Development Building");
+    expect(SCHOOL_2027.room).toBe("215A");
+  });
+  test("mail-in forms go to last year's registration address", () => {
+    expect(SCHOOL_2027.mailingAddress).toBe("459 Railroad Ave., Rutherfordton, NC 28139");
+  });
   test("starts at 8 AM Eastern on January 16", () => {
     expect(SCHOOL_2027.startsAt).toBe("2027-01-16T13:00:00Z");
     expect(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric" }).format(new Date(SCHOOL_2027.startsAt))).toBe("8:00 AM");

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, CalendarDays, Check, Clock, Home, Leaf, MapPin, Users, Wallet } from "lucide-react";
+import { ArrowDown, CalendarDays, Check, Clock, ExternalLink, Home, Leaf, MapPin, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { BeeSchoolRegistration } from "@/components/BeeSchoolRegistration";
@@ -71,6 +71,27 @@ const BeeSchool2027 = () => (
           <ul className="grid md:grid-cols-2 gap-x-10 gap-y-5">
             {benefits.map((benefit) => <li key={benefit} className="flex gap-3 leading-relaxed"><Check className="h-5 w-5 text-secondary shrink-0 mt-1" aria-hidden="true" /><span>{benefit}</span></li>)}
           </ul>
+        </div>
+      </section>
+      <section aria-labelledby="class-location" className="border-t border-border bg-secondary/5 py-12 md:py-16">
+        <div className="container mx-auto px-4 max-w-5xl grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-8 lg:gap-10 items-center">
+          <div className="min-w-0">
+            <h2 id="class-location" className="text-3xl md:text-4xl font-bold mb-5">Class location</h2>
+            <p className="font-semibold text-lg">{SCHOOL_2027.location}</p>
+            <p className="mt-2 leading-relaxed">{SCHOOL_2027.building}<br /><strong>Room {SCHOOL_2027.room}</strong></p>
+            <p className="mt-3 text-muted-foreground leading-relaxed">{SCHOOL_2027.address}</p>
+            <Button asChild variant="outline" className="mt-6">
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SCHOOL_2027.address)}`} target="_blank" rel="noopener noreferrer">Get Directions <ExternalLink aria-hidden="true" /></a>
+            </Button>
+          </div>
+          <iframe
+            src={`https://www.google.com/maps?q=${encodeURIComponent(SCHOOL_2027.address)}&output=embed`}
+            title="Class location: Isothermal Community College, 286 ICC Loop Rd"
+            className="block w-full h-80 md:h-96 border border-border rounded-lg"
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+          />
         </div>
       </section>
       <BeeSchoolRegistration />
