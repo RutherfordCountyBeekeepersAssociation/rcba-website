@@ -41,7 +41,6 @@ const BeeSchool2027 = () => (
         <img src={heroImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-background/90" />
         <div className="container mx-auto px-4 relative max-w-5xl">
-          <p className="font-semibold text-foreground mb-4">Rutherford County Beekeepers Association</p>
           <h1 className="text-4xl md:text-6xl font-bold leading-tight max-w-4xl">RCBA Certified Beekeepers School 2027</h1>
           <p className="text-lg md:text-xl text-muted-foreground mt-6 max-w-2xl leading-relaxed">Four Saturdays of learning, a spring field day, and a community to support your start in beekeeping.</p>
           <Button asChild size="lg" className="mt-8">
