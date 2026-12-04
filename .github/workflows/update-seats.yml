@@ -1,0 +1,72 @@
+# Keeps public/bee-school-seats.json in sync with Jotform registrations.
+#
+# One-time setup:
+#   1. In Jotform, go to Settings → API and create a read-only API key.
+#   2. In this repo on GitHub, go to Settings → Secrets and variables → Actions
+#      and add a new secret named JOTFORM_API_KEY with that value.
+#
+# The workflow commits the data file back to main when counts change, which
+# triggers the existing Pages deploy. If counts don't change, nothing is
+# committed and no deploy runs.
+
+name: Update Bee School seat counts
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: update-bee-school-seats
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+# After this UTC date, scheduled runs exit early. Bump when planning the next
+# school. Manual (workflow_dispatch) runs always proceed, so you can still
+# refresh counts by hand if needed.
+env:
+  CUTOFF_DATE: "2027-01-16"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check cutoff date
+        id: cutoff
+        run: |
+          today=$(date -u +%Y-%m-%d)
+          if [[ "${{ github.event_name }}" == "schedule" && ( "$today" > "$CUTOFF_DATE" || "$today" == "$CUTOFF_DATE" ) ]]; then
+            echo "Today ($today) is at or past cutoff ($CUTOFF_DATE); skipping scheduled run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cutoff.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.cutoff.outputs.skip != 'true'
+        with:
+          node-version: "20"
+
+      - name: Fetch Jotform submissions
+        if: steps.cutoff.outputs.skip != 'true'
+        env:
+          JOTFORM_API_KEY: ${{ secrets.JOTFORM_API_KEY }}
+        run: node scripts/update-bee-school-seats.mjs
+
+      - name: Commit if changed
+        if: steps.cutoff.outputs.skip != 'true'
+        run: |
+          if [[ -n "$(git status --porcelain public/bee-school-seats.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/bee-school-seats.json
+            git commit -m "chore: refresh Bee School seat counts"
+            git push
+          else
+            echo "Seat counts unchanged; nothing to commit."
+          fi

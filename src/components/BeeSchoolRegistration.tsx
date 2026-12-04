@@ -3,10 +3,13 @@ import { Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import registrationPdf from "@/assets/2027-bee-school-registration.pdf.asset.json";
 import { SCHOOL_2027, getJotformHeight } from "@/lib/bee-school-2027";
+import { getSeatsMessage, useBeeSchoolSeats } from "@/lib/bee-school-seats";
 
 export const BeeSchoolRegistration = () => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(1400);
+  const seats = useBeeSchoolSeats();
+  const seatsMessage = getSeatsMessage(seats);
 
   useEffect(() => {
     const receiveMessage = (event: MessageEvent<unknown>) => {
@@ -27,6 +30,9 @@ export const BeeSchoolRegistration = () => {
     <section id="registration" className="scroll-mt-24 border-t border-border py-12 md:py-16">
       <div className="container mx-auto px-4 max-w-5xl">
         <h2 className="text-3xl md:text-4xl font-bold mb-5">Register and Pay Online</h2>
+        <p className={`mb-3 font-semibold ${seatsMessage.tone === "urgent" ? "text-secondary" : "text-foreground/80"}`}>
+          {seatsMessage.text}
+        </p>
         <p className="font-semibold text-foreground mb-3">Online registration and payment are preferred—convenient and available at no extra cost.</p>
         <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-3xl">
           Complete the form below to register. Choose Individual (${SCHOOL_2027.individualPrice}) or Family (${SCHOOL_2027.familyPrice} for two immediate family members). Payment is processed securely by Square. Your spot is confirmed once payment is complete.

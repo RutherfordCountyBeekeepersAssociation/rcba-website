@@ -14,6 +14,8 @@ export const SCHOOL_2027 = {
   familyPrice: 140,
   familySize: 2,
   formUrl: "https://pci.jotform.com/form/263347062995063",
+  formId: "263347062995063",
+  maxSeats: 40,
 } as const;
 
 export function getSchoolCountdown(now: number) {

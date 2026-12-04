@@ -3,9 +3,12 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSchoolCountdown } from "@/lib/bee-school-2027";
+import { getSeatsMessage, useBeeSchoolSeats } from "@/lib/bee-school-seats";
 
 export const BeeSchool2027Banner = () => {
   const [countdown, setCountdown] = useState(() => getSchoolCountdown(Date.now()));
+  const seats = useBeeSchoolSeats();
+  const seatsMessage = getSeatsMessage(seats);
 
   useEffect(() => {
     if (countdown.hasStarted) return;
@@ -21,6 +24,9 @@ export const BeeSchool2027Banner = () => {
             2027 Bee School
           </h2>
           <p className="mt-1 text-xs md:text-sm text-muted-foreground leading-relaxed">Four Saturdays to start your beekeeping journey.</p>
+          <p className={`mt-1 text-xs md:text-sm font-semibold leading-relaxed ${seatsMessage.tone === "urgent" ? "text-secondary" : "text-foreground/80"}`}>
+            {seatsMessage.text}
+          </p>
         </div>
           {!countdown.hasStarted && (
             <div role="timer" aria-label="Class starts in" aria-live="off" className="w-28 md:w-auto shrink-0">

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { BeeSchoolRegistration } from "@/components/BeeSchoolRegistration";
 import { SCHOOL_2027 } from "@/lib/bee-school-2027";
+import { getSeatsMessage, useBeeSchoolSeats } from "@/lib/bee-school-seats";
 import heroImage from "@/assets/hero-bees.jpg";
 
 const benefits = [
@@ -26,7 +27,10 @@ const facts = [
   { icon: Users, label: "Family tuition", value: `$${SCHOOL_2027.familyPrice} for ${SCHOOL_2027.familySize} people`, note: "Two immediate family members" },
 ];
 
-const BeeSchool2027 = () => (
+const BeeSchool2027 = () => {
+  const seats = useBeeSchoolSeats();
+  const seatsMessage = getSeatsMessage(seats);
+  return (
   <div className="min-h-screen bg-background">
     <nav aria-label="School page navigation" className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
@@ -43,7 +47,10 @@ const BeeSchool2027 = () => (
         <div className="container mx-auto px-4 relative max-w-5xl">
           <h1 className="text-4xl md:text-6xl font-bold leading-tight max-w-4xl">RCBA Certified Beekeepers School 2027</h1>
           <p className="text-lg md:text-xl text-muted-foreground mt-6 max-w-2xl leading-relaxed">Four Saturdays of learning, a spring field day, and a community to support your start in beekeeping.</p>
-          <Button asChild size="lg" className="mt-8">
+          <p className={`mt-4 text-base md:text-lg font-semibold ${seatsMessage.tone === "urgent" ? "text-secondary" : "text-foreground/80"}`}>
+            {seatsMessage.text}
+          </p>
+          <Button asChild size="lg" className="mt-6">
             <a href="#registration">Register Now <ArrowDown aria-hidden="true" /></a>
           </Button>
         </div>
@@ -103,6 +110,7 @@ const BeeSchool2027 = () => (
     </main>
     <Footer />
   </div>
-);
+  );
+};
 
 export default BeeSchool2027;
