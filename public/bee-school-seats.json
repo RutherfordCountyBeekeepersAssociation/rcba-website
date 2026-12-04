@@ -1,9 +1,9 @@
 {
-  "used": 0,
+  "used": 2,
   "total": 40,
-  "remaining": 40,
-  "individuals": 0,
+  "remaining": 38,
+  "individuals": 1,
   "families": 0,
-  "unclassified": 0,
-  "updatedAt": "2026-12-04T00:00:00.000Z"
+  "unclassified": 1,
+  "updatedAt": "2026-12-04T18:41:50.137Z"
 }
