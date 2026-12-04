@@ -12,9 +12,22 @@ export type SeatsState =
   | { status: "loaded"; seats: BeeSchoolSeats }
   | { status: "error" };
 
-// Trigger a "running low" message well before the class is full so people
-// still have time to register.
-const LOW_THRESHOLD = 10;
+// Seat-count tiers, picked top-down. First tier whose `when` matches wins.
+// Tones: "urgent" renders in the accent color, anything else stays neutral.
+type Tone = "urgent" | "neutral";
+type Tier = { when: (remaining: number, total: number) => boolean; text: (remaining: number, total: number) => string; tone: Tone };
+
+const TIERS: Tier[] = [
+  { when: (r) => r <= 0, tone: "urgent", text: () => "Class is full — email for the waitlist" },
+  { when: (r) => r <= 3, tone: "urgent", text: (r) => `Last chance — ${r} ${seat(r)} ${remain(r)}` },
+  { when: (r) => r <= 7, tone: "urgent", text: (r) => `Only ${r} ${seat(r)} left — register today` },
+  { when: (r) => r <= 15, tone: "neutral", text: (r, t) => `Filling up — ${r} of ${t} seats left` },
+  { when: (r) => r <= 30, tone: "neutral", text: (r, t) => `${r} of ${t} seats available` },
+  { when: () => true, tone: "neutral", text: (r, t) => `Registration is open — ${r} of ${t} seats` },
+];
+
+const seat = (n: number) => (n === 1 ? "seat" : "seats");
+const remain = (n: number) => (n === 1 ? "remains" : "remain");
 
 // Pull the live JSON straight from GitHub so cron-committed seat updates
 // show up without waiting for a site redeploy. Falls back to the copy
@@ -49,10 +62,9 @@ export const useBeeSchoolSeats = (): SeatsState => {
   return state;
 };
 
-export const getSeatsMessage = (state: SeatsState): { text: string; tone: "urgent" | "warm" | "neutral" } => {
-  if (state.status !== "loaded") return { text: "Seats are limited — register early", tone: "warm" };
+export const getSeatsMessage = (state: SeatsState): { text: string; tone: Tone } => {
+  if (state.status !== "loaded") return { text: "Seats are limited — register early", tone: "neutral" };
   const { remaining, total } = state.seats;
-  if (remaining <= 0) return { text: "Class is full — join the waitlist by email", tone: "urgent" };
-  if (remaining <= LOW_THRESHOLD) return { text: `Only ${remaining} of ${total} seats left`, tone: "urgent" };
-  return { text: `${remaining} of ${total} seats available`, tone: "neutral" };
+  const tier = TIERS.find((t) => t.when(remaining, total))!;
+  return { text: tier.text(remaining, total), tone: tier.tone };
 };
