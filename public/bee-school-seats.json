@@ -1,9 +1,9 @@
 {
-  "used": 0,
+  "used": 1,
   "total": 40,
-  "remaining": 40,
-  "paid": 0,
-  "skippedUnpaid": 0,
+  "remaining": 39,
+  "paid": 1,
+  "skippedUnpaid": 1,
   "unclassified": 0,
-  "updatedAt": "2026-12-04T00:00:00.000Z"
+  "updatedAt": "2026-12-04T18:50:02.843Z"
 }
