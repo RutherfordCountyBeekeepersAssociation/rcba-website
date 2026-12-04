@@ -45,7 +45,7 @@ const BeeSchool2027 = () => {
         <img src={heroImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-background/90" />
         <div className="container mx-auto px-4 relative max-w-5xl">
-          <h1 className="text-4xl md:text-6xl font-bold leading-tight max-w-4xl">RCBA Certified Beekeepers School 2027</h1>
+          <h1 className="text-4xl md:text-6xl font-bold leading-tight max-w-4xl">RCBA Certified Beekeeping School 2027</h1>
           <p className="text-lg md:text-xl text-muted-foreground mt-6 max-w-2xl leading-relaxed">Four Saturdays of learning, a spring field day, and a community to support your start in beekeeping.</p>
           <p className={`mt-4 text-base md:text-lg font-semibold ${seatsMessage.tone === "urgent" ? "text-secondary" : "text-foreground/80"}`}>
             {seatsMessage.text}
