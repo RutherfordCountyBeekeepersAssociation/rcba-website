@@ -5,10 +5,13 @@
 // Required env:
 //   JOTFORM_API_KEY   Jotform API key (Settings → API in Jotform)
 //
-// Counting rules: a submission whose selected product name contains "family"
-// (case-insensitive) counts as 2 seats; anything else counts as 1. If a
-// submission can't be classified, it defaults to 1 seat and a warning is logged
-// so you can inspect the Action run.
+// Counting rules:
+//   * Products are classified by name: anything matching /family|2 ?people/i
+//     counts as 2 seats per purchase, everything else as 1.
+//   * A submission is counted only if its payment field has a paymentArray
+//     with an order status of PAID (Jotform decrements its own stock on the
+//     same signal, so our count tracks Jotform's stock).
+//   * ACTIVE-only filter — manually deleted submissions in Jotform drop off.
 
 import { writeFile, readFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -24,46 +27,50 @@ if (!apiKey) {
   process.exit(1);
 }
 
-const url = new URL(`https://api.jotform.com/form/${FORM_ID}/submissions`);
-url.searchParams.set("apiKey", apiKey);
-url.searchParams.set("limit", "1000");
-// Only count paid, non-deleted registrations.
-url.searchParams.set("filter", JSON.stringify({ status: "ACTIVE" }));
-
-const response = await fetch(url);
-if (!response.ok) {
-  console.error(`Jotform API ${response.status}: ${await response.text()}`);
-  process.exit(1);
+const paymentInfo = await jotform(`form/${FORM_ID}/payment-info`);
+const paymentQid = String(paymentInfo.question_id);
+const seatsPerPid = new Map();
+for (const product of paymentInfo.products ?? []) {
+  const isFamily = /family|2 ?people|two/i.test(product.name ?? "");
+  seatsPerPid.set(String(product.pid), { name: product.name, seats: isFamily ? 2 : 1 });
 }
-const payload = await response.json();
-const submissions = payload.content ?? [];
+console.log("Product → seats map:", Object.fromEntries(seatsPerPid));
+
+const submissionsResp = await jotform(`form/${FORM_ID}/submissions`, { limit: "1000", filter: JSON.stringify({ status: "ACTIVE" }) });
+const submissions = submissionsResp ?? [];
 
 let used = 0;
-let individuals = 0;
-let families = 0;
+let paid = 0;
+let skippedUnpaid = 0;
 let unclassified = 0;
 
 for (const sub of submissions) {
-  const productText = extractProductText(sub).toLowerCase();
-  if (productText.includes("family")) {
-    families += 1;
-    used += 2;
-  } else if (productText.includes("individual")) {
-    individuals += 1;
-    used += 1;
-  } else {
+  const field = sub.answers?.[paymentQid];
+  const answer = field?.answer;
+  const orderStatus = answer?.paymentArray ? safeJson(answer.paymentArray)?.order?.status : null;
+  if (orderStatus !== "PAID") {
+    skippedUnpaid += 1;
+    continue;
+  }
+  const selected = safeJson(answer?.["0"]);
+  const pid = selected?.id ? String(selected.id) : null;
+  const product = pid ? seatsPerPid.get(pid) : null;
+  if (!product) {
     unclassified += 1;
     used += 1;
-    console.warn(`Could not classify submission ${sub.id}; defaulting to 1 seat. Product text: ${productText || "(empty)"}`);
+    console.warn(`Could not classify paid submission ${sub.id} (pid=${pid}); defaulting to 1 seat.`);
+    continue;
   }
+  paid += 1;
+  used += product.seats;
 }
 
 const data = {
   used,
   total: MAX_SEATS,
   remaining: Math.max(0, MAX_SEATS - used),
-  individuals,
-  families,
+  paid,
+  skippedUnpaid,
   unclassified,
   updatedAt: new Date().toISOString(),
 };
@@ -82,30 +89,22 @@ if (stripUpdatedAt(prev) === stripUpdatedAt(next)) {
 await writeFile(OUT_PATH, next);
 console.log(`Wrote ${OUT_PATH}`);
 
-function extractProductText(submission) {
-  // Jotform payment-field answers are nested and the exact shape varies by form
-  // type. Flatten everything to a string and let the caller substring-match.
-  const parts = [];
-  const walk = (value) => {
-    if (value == null) return;
-    if (typeof value === "string" || typeof value === "number") {
-      parts.push(String(value));
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach(walk);
-      return;
-    }
-    if (typeof value === "object") {
-      Object.values(value).forEach(walk);
-    }
-  };
-  for (const answer of Object.values(submission.answers ?? {})) {
-    if (answer?.type?.startsWith("control_payment") || answer?.answer?.paymentArray || answer?.answer?.products) {
-      walk(answer.answer);
-    }
+async function jotform(path, params = {}) {
+  const url = new URL(`https://api.jotform.com/${path}`);
+  url.searchParams.set("apiKey", apiKey);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const response = await fetch(url);
+  if (!response.ok) {
+    console.error(`Jotform ${path} -> ${response.status}: ${await response.text()}`);
+    process.exit(1);
   }
-  return parts.join(" ");
+  const payload = await response.json();
+  return payload.content;
+}
+
+function safeJson(value) {
+  if (typeof value !== "string") return null;
+  try { return JSON.parse(value); } catch { return null; }
 }
 
 function stripUpdatedAt(text) {
