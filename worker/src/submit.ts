@@ -61,26 +61,35 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
 function buildRow(p: SubmitPayload, amountCents: number, paymentId: string): string[] {
   const a1 = p.attendees[0];
   const a2 = p.attendees[1];
-  const addr = (a?: Attendee) =>
-    a
-      ? [a.address1, a.address2, `${a.city}, ${a.state} ${a.postal}`].filter(Boolean).join(" / ")
-      : "";
+  const dollars = (amountCents / 100).toFixed(2);
+  const product =
+    p.registrationType === "family"
+      ? `Family Registration (2 people) ($${dollars})`
+      : `Individual Registration ($${dollars})`;
+  const blank = (s: string | undefined) => s ?? "";
   return [
-    new Date().toISOString(),
-    p.registrationType,
-    a1.firstName,
-    a1.lastName,
-    a1.email,
-    a1.phone,
-    addr(a1),
-    a2?.firstName ?? "",
-    a2?.lastName ?? "",
-    a2?.email ?? "",
-    a2?.phone ?? "",
-    addr(a2),
-    p.referral.join(", "),
-    (amountCents / 100).toFixed(2),
-    paymentId,
+    product,                                    // A: Registration Type: Products
+    "Paid",                                     // B: Registration Type: Payer Info
+    a1.firstName,                               // C: Name - First Name
+    a1.lastName,                                // D: Name - Last Name
+    a1.email,                                   // E: Email
+    a1.address1,                                // F: Address - Street Address
+    blank(a1.address2),                         // G: Address - Street Address Line 2
+    a1.city,                                    // H: Address - City
+    a1.state,                                   // I: Address - State / Province
+    a1.postal,                                  // J: Address - Postal / Zip Code
+    a1.phone,                                   // K: Phone Number
+    blank(a2?.firstName),                       // L: Add'l First Name
+    blank(a2?.lastName),                        // M: Add'l Last Name
+    blank(a2?.email),                           // N: Add'l Email
+    blank(a2?.address1),                        // O: Add'l Street Address
+    blank(a2?.address2),                        // P: Add'l Street Address Line 2
+    blank(a2?.city),                            // Q: Add'l City
+    blank(a2?.state),                           // R: Add'l State / Province
+    blank(a2?.postal),                          // S: Add'l Postal / Zip
+    blank(a2?.phone),                           // T: Add'l Phone
+    p.referral.join(", "),                      // U: How did you hear
+    paymentId,                                  // V: Submission ID (Square payment ID)
   ];
 }
 

@@ -13,7 +13,9 @@ export interface Seats {
 
 export async function readSeats(env: Env): Promise<Seats> {
   const accessToken = await getAccessToken(env);
-  const range = "Native!B:B";
+  // Column A holds the Products string ("Individual Registration (...)"
+  // or "Family Registration (2 people) (...)").
+  const range = "Native!A:A";
   const url =
     `https://sheets.googleapis.com/v4/spreadsheets/${env.GOOGLE_SHEET_ID}` +
     `/values/${encodeURIComponent(range)}`;
@@ -26,9 +28,9 @@ export async function readSeats(env: Env): Promise<Seats> {
   const body = (await res.json()) as { values?: string[][] };
   const rows = (body.values ?? []).slice(1);
   const used = rows.reduce((sum, row) => {
-    const type = (row[0] ?? "").toLowerCase();
-    if (type === "family") return sum + 2;
-    if (type === "individual") return sum + 1;
+    const product = row[0] ?? "";
+    if (/family|2\s*people/i.test(product)) return sum + 2;
+    if (/individual/i.test(product)) return sum + 1;
     return sum;
   }, 0);
   return {
