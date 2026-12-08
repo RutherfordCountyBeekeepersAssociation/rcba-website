@@ -122,7 +122,7 @@ export const BeeSchoolRegistrationForm = () => {
         return;
       }
       setStatus("success");
-      window.location.assign("/thank-you");
+      window.location.assign("/thank-you?type=bee-school");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Unexpected error");
       setStatus("error");
