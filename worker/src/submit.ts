@@ -1,6 +1,7 @@
 import type { Env } from "./index";
 import { json } from "./index";
 import { SCHOOL_2027_PRICING, type RegistrationType } from "./pricing";
+import { appendRow } from "./sheets";
 
 interface Attendee {
   firstName: string;
@@ -45,10 +46,42 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
   });
   if (!charge.ok) return json({ error: "payment_failed", detail: charge.detail }, 402);
 
-  // TODO: append row to Google Sheet (env.GOOGLE_SHEET_ID).
-  // TODO: send confirmation email (Resend) once account is set up.
+  // Charge succeeded — never fail the response on a Sheets error, or the
+  // caller might retry and the idempotency key change could re-charge.
+  let sheetsWarning: string | null = null;
+  try {
+    await appendRow(env, buildRow(payload, amountCents, charge.paymentId));
+  } catch (e: unknown) {
+    sheetsWarning = e instanceof Error ? e.message : "sheets append failed";
+  }
 
-  return json({ ok: true, paymentId: charge.paymentId });
+  return json({ ok: true, paymentId: charge.paymentId, sheetsWarning });
+}
+
+function buildRow(p: SubmitPayload, amountCents: number, paymentId: string): string[] {
+  const a1 = p.attendees[0];
+  const a2 = p.attendees[1];
+  const addr = (a?: Attendee) =>
+    a
+      ? [a.address1, a.address2, `${a.city}, ${a.state} ${a.postal}`].filter(Boolean).join(" / ")
+      : "";
+  return [
+    new Date().toISOString(),
+    p.registrationType,
+    a1.firstName,
+    a1.lastName,
+    a1.email,
+    a1.phone,
+    addr(a1),
+    a2?.firstName ?? "",
+    a2?.lastName ?? "",
+    a2?.email ?? "",
+    a2?.phone ?? "",
+    addr(a2),
+    p.referral.join(", "),
+    (amountCents / 100).toFixed(2),
+    paymentId,
+  ];
 }
 
 function validate(p: SubmitPayload): string | null {

@@ -2,19 +2,9 @@ name = "rcba-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Same-origin: Worker is bound to rutherfordcountybeekeepers.com/api/*
-# (CF Pages serves the site; this Worker handles /api/*). Route is
-# configured in the Cloudflare dashboard under Workers → Triggers → Routes
-# once DNS has moved to Cloudflare.
-
-# Public values (safe to commit). Non-public values live in dashboard
-# Variables and Secrets.
-[vars]
-SQUARE_ENV = "sandbox"
-SQUARE_LOCATION_ID = ""            # fill after Square sandbox location is created
-GOOGLE_SHEET_ID = ""               # fill after target Sheet is created
-
-[env.production.vars]
-SQUARE_ENV = "production"
-SQUARE_LOCATION_ID = ""
-GOOGLE_SHEET_ID = ""
+# Vars and secrets are managed in the Cloudflare dashboard (Workers &
+# Pages → rcba-api → Settings → Variables and Secrets). Keeping them
+# out of this file prevents a deploy from clobbering dashboard values.
+#
+# Route is also configured in the dashboard once DNS has moved to
+# Cloudflare: Triggers → Routes → rutherfordcountybeekeepers.com/api/*
