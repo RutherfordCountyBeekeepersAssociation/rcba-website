@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "build": "echo 'no build step; wrangler deploy bundles on upload'",
     "deploy": "wrangler deploy",
     "deploy:prod": "wrangler deploy --env production",
     "test": "bun test"
