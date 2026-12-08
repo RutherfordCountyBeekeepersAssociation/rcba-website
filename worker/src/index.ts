@@ -1,4 +1,5 @@
 import { handleSubmit } from "./submit";
+import { readSeats } from "./seats";
 
 export interface Env {
   SQUARE_ENV: "sandbox" | "production";
@@ -14,6 +15,14 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/api/submit" && req.method === "POST") {
       return handleSubmit(req, env);
+    }
+    if (url.pathname === "/api/seats" && req.method === "GET") {
+      try {
+        const seats = await readSeats(env);
+        return json(seats);
+      } catch (e: unknown) {
+        return json({ error: e instanceof Error ? e.message : "seats read failed" }, 500);
+      }
     }
     if (url.pathname === "/api/health") return json({ ok: true });
     return json({ error: "not found" }, 404);

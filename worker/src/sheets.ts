@@ -20,7 +20,7 @@ export async function appendRow(env: Env, row: (string | number)[]): Promise<voi
   }
 }
 
-async function getAccessToken(env: Env): Promise<string> {
+export async function getAccessToken(env: Env): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", typ: "JWT" };
   const claims = {
