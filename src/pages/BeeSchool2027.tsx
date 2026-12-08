@@ -1,8 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowDown, CalendarDays, Check, Clock, ExternalLink, Home, Leaf, MapPin, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { BeeSchoolRegistration } from "@/components/BeeSchoolRegistration";
+import { BeeSchoolRegistrationForm } from "@/components/BeeSchoolRegistrationForm";
 import { SCHOOL_2027 } from "@/lib/bee-school-2027";
 import { getSeatsMessage, useBeeSchoolSeats } from "@/lib/bee-school-seats";
 import heroImage from "@/assets/hero-bees.jpg";
@@ -30,6 +31,8 @@ const facts = [
 const BeeSchool2027 = () => {
   const seats = useBeeSchoolSeats();
   const seatsMessage = getSeatsMessage(seats);
+  const [searchParams] = useSearchParams();
+  const useNativeForm = searchParams.get("form") === "new";
   return (
   <div className="min-h-screen bg-background">
     <nav aria-label="School page navigation" className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
@@ -100,7 +103,7 @@ const BeeSchool2027 = () => {
           />
         </div>
       </section>
-      <BeeSchoolRegistration />
+      {useNativeForm ? <BeeSchoolRegistrationForm /> : <BeeSchoolRegistration />}
       <section className="bg-secondary/10 border-t border-border py-10 md:py-12">
         <div className="container mx-auto px-4 max-w-5xl">
           <p className="text-xl leading-relaxed max-w-3xl">We strive to give our students a great experience and a good start in beekeeping, followed by friendly, experienced guidance.</p>
