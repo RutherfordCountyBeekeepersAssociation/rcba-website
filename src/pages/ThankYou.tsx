@@ -21,7 +21,7 @@ const CONTENT: Record<string, { title: string; body: string }> = {
     body: "Welcome to the Rutherford County Beekeepers Association. We're glad to have you with us and look forward to seeing you at our next meeting.",
   },
   "bee-school": {
-    title: "You're Registered for Bee School 2027!",
+    title: "You're registered for Bee School 2027!",
     body: "A receipt is on its way from Square. Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch before then. Questions? Email rutherfordcountyncbeekeepers@gmail.com.",
   },
   default: {
