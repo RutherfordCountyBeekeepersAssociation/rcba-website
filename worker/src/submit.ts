@@ -37,12 +37,34 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
   // Server-side price — never trust the client.
   const amountCents = SCHOOL_2027_PRICING[payload.registrationType];
 
+  const a1 = payload.attendees[0];
+  const a2 = payload.attendees[1];
+  const lineItemName =
+    payload.registrationType === "family"
+      ? "Family Registration (2 people)"
+      : "Individual Registration";
+  const noteParts = [
+    `Bee School 2027`,
+    `${a1.firstName} ${a1.lastName} <${a1.email}>`,
+  ];
+  if (a2) noteParts.push(`+ ${a2.firstName} ${a2.lastName} <${a2.email}>`);
+  const note = noteParts.join(" — ");
+
+  const order = await createOrder(env, {
+    lineItemName,
+    amountCents,
+    idempotencyKey: `${payload.idempotencyKey}-order`,
+    note,
+  });
+  if (!order.ok) return json({ error: "order_failed", detail: order.detail }, 502);
+
   const charge = await chargeSquare(env, {
     token: payload.cardToken,
     amountCents,
-    idempotencyKey: payload.idempotencyKey,
-    buyerEmail: payload.attendees[0].email,
-    note: `Bee School 2027 — ${payload.registrationType}`,
+    orderId: order.orderId,
+    idempotencyKey: `${payload.idempotencyKey}-payment`,
+    buyerEmail: a1.email,
+    note,
   });
   if (!charge.ok) return json({ error: "payment_failed", detail: charge.detail }, 402);
 
@@ -107,28 +129,70 @@ function validate(p: SubmitPayload): string | null {
   return null;
 }
 
+function squareBase(env: Env): string {
+  return env.SQUARE_ENV === "production"
+    ? "https://connect.squareup.com"
+    : "https://connect.squareupsandbox.com";
+}
+
+function squareHeaders(env: Env): HeadersInit {
+  return {
+    Authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`,
+    "Content-Type": "application/json",
+    "Square-Version": "2024-10-17",
+  };
+}
+
+interface CreateOrderInput {
+  lineItemName: string;
+  amountCents: number;
+  idempotencyKey: string;
+  note: string;
+}
+
+async function createOrder(env: Env, input: CreateOrderInput) {
+  const res = await fetch(`${squareBase(env)}/v2/orders`, {
+    method: "POST",
+    headers: squareHeaders(env),
+    body: JSON.stringify({
+      idempotency_key: input.idempotencyKey,
+      order: {
+        location_id: env.SQUARE_LOCATION_ID,
+        line_items: [
+          {
+            name: input.lineItemName,
+            quantity: "1",
+            base_price_money: { amount: input.amountCents, currency: "USD" },
+            note: input.note,
+          },
+        ],
+      },
+    }),
+  });
+  const body: any = await res.json().catch(() => ({}));
+  if (!res.ok) return { ok: false as const, detail: body.errors ?? body };
+  return { ok: true as const, orderId: body.order?.id as string };
+}
+
 interface ChargeInput {
   token: string;
   amountCents: number;
+  orderId: string;
   idempotencyKey: string;
   buyerEmail: string;
   note: string;
 }
 
 async function chargeSquare(env: Env, input: ChargeInput) {
-  const base = env.SQUARE_ENV === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
-  const res = await fetch(`${base}/v2/payments`, {
+  const res = await fetch(`${squareBase(env)}/v2/payments`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`,
-      "Content-Type": "application/json",
-      "Square-Version": "2024-10-17",
-    },
+    headers: squareHeaders(env),
     body: JSON.stringify({
       source_id: input.token,
       idempotency_key: input.idempotencyKey,
       amount_money: { amount: input.amountCents, currency: "USD" },
       location_id: env.SQUARE_LOCATION_ID,
+      order_id: input.orderId,
       buyer_email_address: input.buyerEmail,
       note: input.note,
     }),
