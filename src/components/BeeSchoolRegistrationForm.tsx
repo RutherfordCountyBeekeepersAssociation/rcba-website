@@ -1,0 +1,291 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import registrationPdf from "@/assets/2027-bee-school-registration.pdf.asset.json";
+import { SCHOOL_2027 } from "@/lib/bee-school-2027";
+import { getSeatsMessage, useBeeSchoolSeats } from "@/lib/bee-school-seats";
+import { useSquareCard } from "@/lib/use-square-card";
+import { WORKER_SUBMIT_URL } from "@/lib/square-config";
+
+type RegistrationType = "individual" | "family";
+
+interface Attendee {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  address1: string;
+  address2: string;
+  city: string;
+  state: string;
+  postal: string;
+}
+
+const emptyAttendee = (): Attendee => ({
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  address1: "",
+  address2: "",
+  city: "",
+  state: "",
+  postal: "",
+});
+
+const REFERRAL_OPTIONS = [
+  "RCBA website",
+  "Social media",
+  "Friend or family",
+  "Beekeeping club or association",
+  "Community event",
+  "Search engine",
+  "Other",
+] as const;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function newIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export const BeeSchoolRegistrationForm = () => {
+  const seats = useBeeSchoolSeats();
+  const seatsMessage = getSeatsMessage(seats);
+
+  const [registrationType, setRegistrationType] = useState<RegistrationType>("individual");
+  const [attendees, setAttendees] = useState<Attendee[]>([emptyAttendee(), emptyAttendee()]);
+  const [referral, setReferral] = useState<string[]>([]);
+  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const idempotencyKey = useMemo(() => newIdempotencyKey(), []);
+
+  const { ready: cardReady, loadError: cardLoadError, tokenize } = useSquareCard("card-container");
+
+  const activeCount = registrationType === "family" ? 2 : 1;
+  const totalDollars = registrationType === "family" ? SCHOOL_2027.familyPrice : SCHOOL_2027.individualPrice;
+
+  const updateAttendee = (idx: number, field: keyof Attendee, value: string) => {
+    setAttendees((prev) => prev.map((a, i) => (i === idx ? { ...a, [field]: value } : a)));
+  };
+
+  const toggleReferral = (option: string, checked: boolean) => {
+    setReferral((prev) => (checked ? [...prev, option] : prev.filter((o) => o !== option)));
+  };
+
+  const validate = (): string | null => {
+    for (let i = 0; i < activeCount; i++) {
+      const a = attendees[i];
+      if (!a.firstName.trim() || !a.lastName.trim()) return `Attendee ${i + 1}: name is required`;
+      if (!EMAIL_RE.test(a.email)) return `Attendee ${i + 1}: valid email is required`;
+      if (!a.phone.trim()) return `Attendee ${i + 1}: phone is required`;
+      if (!a.address1.trim() || !a.city.trim() || !a.state.trim() || !a.postal.trim()) {
+        return `Attendee ${i + 1}: full address is required`;
+      }
+    }
+    if (!cardReady) return "Card form is not ready yet — please wait a moment.";
+    return null;
+  };
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    const validationErr = validate();
+    if (validationErr) {
+      setErrorMsg(validationErr);
+      setStatus("error");
+      return;
+    }
+    setStatus("submitting");
+    try {
+      const cardToken = await tokenize();
+      const res = await fetch(WORKER_SUBMIT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          registrationType,
+          attendees: attendees.slice(0, activeCount),
+          referral,
+          cardToken,
+          idempotencyKey,
+        }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(body.error ?? `Submission failed (${res.status})`);
+        setStatus("error");
+        return;
+      }
+      setStatus("success");
+      window.location.assign("/thank-you");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Unexpected error");
+      setStatus("error");
+    }
+  };
+
+  return (
+    <section id="registration" className="scroll-mt-24 border-t border-border py-12 md:py-16">
+      <div className="container mx-auto px-4 max-w-5xl">
+        <h2 className="text-3xl md:text-4xl font-bold mb-5">Register and Pay Online</h2>
+        <p className={`mb-3 font-semibold ${seatsMessage.tone === "urgent" ? "text-secondary" : "text-foreground/80"}`}>
+          {seatsMessage.text}
+        </p>
+        <p className="font-semibold text-foreground mb-3">
+          Online registration and payment are preferred—convenient and available at no extra cost.
+        </p>
+        <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-3xl">
+          Choose Individual (${SCHOOL_2027.individualPrice}) or Family (${SCHOOL_2027.familyPrice} for two immediate family members).
+          Payment is processed securely by Square. Your spot is confirmed once payment is complete.
+        </p>
+
+        <form onSubmit={onSubmit} className="space-y-10">
+          <fieldset className="space-y-4">
+            <legend className="text-xl font-semibold mb-2">Registration type</legend>
+            <RadioGroup
+              value={registrationType}
+              onValueChange={(v) => setRegistrationType(v as RegistrationType)}
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              <Label className="flex items-start gap-3 rounded-lg border border-border p-4 cursor-pointer has-[[data-state=checked]]:border-secondary">
+                <RadioGroupItem value="individual" className="mt-1" />
+                <span>
+                  <span className="block font-semibold">Individual — ${SCHOOL_2027.individualPrice}</span>
+                  <span className="block text-sm text-muted-foreground">One person</span>
+                </span>
+              </Label>
+              <Label className="flex items-start gap-3 rounded-lg border border-border p-4 cursor-pointer has-[[data-state=checked]]:border-secondary">
+                <RadioGroupItem value="family" className="mt-1" />
+                <span>
+                  <span className="block font-semibold">Family — ${SCHOOL_2027.familyPrice}</span>
+                  <span className="block text-sm text-muted-foreground">Two immediate family members</span>
+                </span>
+              </Label>
+            </RadioGroup>
+          </fieldset>
+
+          {Array.from({ length: activeCount }).map((_, idx) => (
+            <AttendeeFields
+              key={idx}
+              index={idx}
+              attendee={attendees[idx]}
+              onChange={(field, value) => updateAttendee(idx, field, value)}
+            />
+          ))}
+
+          <fieldset className="space-y-3">
+            <legend className="text-xl font-semibold mb-2">How did you hear about us?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {REFERRAL_OPTIONS.map((opt) => (
+                <Label key={opt} className="flex items-center gap-3 cursor-pointer">
+                  <Checkbox
+                    checked={referral.includes(opt)}
+                    onCheckedChange={(checked) => toggleReferral(opt, checked === true)}
+                  />
+                  <span>{opt}</span>
+                </Label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-3">
+            <legend className="text-xl font-semibold mb-2">Payment — ${totalDollars}</legend>
+            <p className="text-sm text-muted-foreground">
+              Your card is tokenized in your browser and charged by Square. We never see your card number.
+            </p>
+            <div id="card-container" className="rounded-lg border border-border p-3 min-h-[90px]" />
+            {cardLoadError && <p className="text-sm text-destructive">{cardLoadError}</p>}
+          </fieldset>
+
+          {errorMsg && (
+            <p role="alert" className="text-sm text-destructive">{errorMsg}</p>
+          )}
+
+          <Button type="submit" size="lg" disabled={status === "submitting" || !cardReady}>
+            {status === "submitting" ? "Processing…" : `Register and pay $${totalDollars}`}
+          </Button>
+        </form>
+
+        <div className="mt-14 border-t border-border pt-8">
+          <h3 className="text-xl font-semibold mb-3">Mail-in registration</h3>
+          <p className="text-muted-foreground leading-relaxed max-w-3xl">
+            If you prefer to register by mail, download and print the form, complete all fields, and mail it with a check payable to RCBA.
+          </p>
+          <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
+            <Button asChild variant="outline" className="self-start h-auto min-h-11 whitespace-normal">
+              <a
+                href={registrationPdf.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download="2027_Bee_School_Registration_Form_website.pdf"
+              >
+                <Download className="shrink-0" aria-hidden="true" />
+                Download Registration PDF
+              </a>
+            </Button>
+            <address className="not-italic leading-relaxed">
+              <span className="font-semibold">Mail form and check to:</span>
+              <br />
+              RCBA
+              <br />
+              {SCHOOL_2027.mailingAddress}
+            </address>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+interface AttendeeFieldsProps {
+  index: number;
+  attendee: Attendee;
+  onChange: (field: keyof Attendee, value: string) => void;
+}
+
+const AttendeeFields = ({ index, attendee, onChange }: AttendeeFieldsProps) => {
+  const prefix = `att-${index}`;
+  const heading = index === 0 ? "Attendee 1" : "Attendee 2";
+  return (
+    <fieldset className="space-y-4">
+      <legend className="text-xl font-semibold mb-2">{heading}</legend>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id={`${prefix}-first`} label="First name" value={attendee.firstName} onChange={(v) => onChange("firstName", v)} required />
+        <Field id={`${prefix}-last`} label="Last name" value={attendee.lastName} onChange={(v) => onChange("lastName", v)} required />
+        <Field id={`${prefix}-email`} label="Email" type="email" value={attendee.email} onChange={(v) => onChange("email", v)} required />
+        <Field id={`${prefix}-phone`} label="Phone" type="tel" value={attendee.phone} onChange={(v) => onChange("phone", v)} required />
+      </div>
+      <Field id={`${prefix}-address1`} label="Street address" value={attendee.address1} onChange={(v) => onChange("address1", v)} required />
+      <Field id={`${prefix}-address2`} label="Address line 2" value={attendee.address2} onChange={(v) => onChange("address2", v)} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id={`${prefix}-city`} label="City" value={attendee.city} onChange={(v) => onChange("city", v)} required />
+        <Field id={`${prefix}-state`} label="State" value={attendee.state} onChange={(v) => onChange("state", v)} required />
+        <Field id={`${prefix}-postal`} label="ZIP" value={attendee.postal} onChange={(v) => onChange("postal", v)} required />
+      </div>
+    </fieldset>
+  );
+};
+
+interface FieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  required?: boolean;
+}
+
+const Field = ({ id, label, value, onChange, type = "text", required }: FieldProps) => (
+  <div className="space-y-1.5">
+    <Label htmlFor={id}>
+      {label}
+      {required && <span aria-hidden="true" className="text-secondary"> *</span>}
+    </Label>
+    <Input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} />
+  </div>
+);

@@ -1,0 +1,25 @@
+import { handleSubmit } from "./submit";
+
+export interface Env {
+  SQUARE_ENV: "sandbox" | "production";
+  SQUARE_LOCATION_ID: string;
+  SQUARE_ACCESS_TOKEN: string;
+  GOOGLE_SHEET_ID: string;
+  GOOGLE_SA_EMAIL: string;
+  GOOGLE_SA_PRIVATE_KEY: string;
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    if (url.pathname === "/api/submit" && req.method === "POST") {
+      return handleSubmit(req, env);
+    }
+    if (url.pathname === "/api/health") return json({ ok: true });
+    return json({ error: "not found" }, 404);
+  },
+};
+
+export function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
