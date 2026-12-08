@@ -13,8 +13,6 @@ export const SCHOOL_2027 = {
   individualPrice: 75,
   familyPrice: 140,
   familySize: 2,
-  formUrl: "https://pci.jotform.com/form/263347062995063",
-  formId: "263347062995063",
   maxSeats: 40,
 } as const;
 
@@ -27,13 +25,4 @@ export function getSchoolCountdown(now: number) {
     minutes: Math.floor((remaining % 3600) / 60),
     seconds: remaining % 60,
   };
-}
-
-// Jotform's embed protocol sends "setHeight:<pixels>:<formId>" messages.
-export function getJotformHeight(data: unknown): number | null {
-  if (typeof data !== "string") return null;
-  const match = /^(?:setHeight|setMinHeight):(\d+)(?::263347062995063)?$/.exec(data);
-  if (!match) return null;
-  const height = Number(match[1]);
-  return Number.isFinite(height) && height > 0 && height <= 50000 ? height : null;
 }

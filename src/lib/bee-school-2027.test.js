@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getJotformHeight, getSchoolCountdown, SCHOOL_2027 } from "./bee-school-2027";
+import { getSchoolCountdown, SCHOOL_2027 } from "./bee-school-2027";
 
 describe("2027 school rules", () => {
   test("classes are at the requested ICC address", () => {
@@ -44,13 +44,5 @@ describe("2027 school rules", () => {
   test("classroom schedule is 8 AM to Noon for 16 hours", () => {
     expect(SCHOOL_2027.time).toBe("8 AM to Noon");
     expect(SCHOOL_2027.classroomHours).toBe(16);
-  });
-  test("accepts Jotform height messages, not scripts or other forms", () => {
-    expect(getJotformHeight("setHeight:2140:263347062995063")).toBe(2140);
-    expect(getJotformHeight("setHeight:1800")).toBe(1800);
-    expect(getJotformHeight("setHeight:2100:9999")).toBeNull();
-    expect(getJotformHeight("loadScript:https://example.com")).toBeNull();
-    expect(getJotformHeight("setHeight:-10")).toBeNull();
-    expect(getJotformHeight({ height: 1800 })).toBeNull();
   });
 });
