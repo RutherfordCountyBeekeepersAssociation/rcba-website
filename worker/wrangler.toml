@@ -2,6 +2,9 @@ name = "rcba-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
+[observability]
+enabled = true
+
 # Vars and secrets are managed in the Cloudflare dashboard (Workers &
 # Pages → rcba-api → Settings → Variables and Secrets). Keeping them
 # out of this file prevents a deploy from clobbering dashboard values.
