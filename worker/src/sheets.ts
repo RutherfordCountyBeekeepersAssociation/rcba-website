@@ -2,7 +2,7 @@ import type { Env } from "./index";
 
 export async function appendRow(env: Env, row: (string | number)[]): Promise<void> {
   const accessToken = await getAccessToken(env);
-  const range = "Sheet1!A:A";
+  const range = "Native!A:A";
   const url =
     `https://sheets.googleapis.com/v4/spreadsheets/${env.GOOGLE_SHEET_ID}` +
     `/values/${encodeURIComponent(range)}:append` +

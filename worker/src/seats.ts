@@ -13,7 +13,7 @@ export interface Seats {
 
 export async function readSeats(env: Env): Promise<Seats> {
   const accessToken = await getAccessToken(env);
-  const range = "Sheet1!B:B";
+  const range = "Native!B:B";
   const url =
     `https://sheets.googleapis.com/v4/spreadsheets/${env.GOOGLE_SHEET_ID}` +
     `/values/${encodeURIComponent(range)}`;
