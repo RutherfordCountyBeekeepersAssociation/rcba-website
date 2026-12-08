@@ -251,11 +251,9 @@ export const BeeSchoolRegistrationForm = () => {
           <fieldset className="space-y-3">
             <legend className="text-xl font-semibold mb-2">Total</legend>
             <p className="text-3xl font-bold text-foreground">${totalDollars}.00</p>
-            <p className="text-sm text-muted-foreground">
-              Your card is tokenized in your browser and charged by Square. We never see your card number.
-            </p>
             <div id="card-container" className="rounded-lg border border-border p-3 min-h-[90px]" />
             {cardLoadError && <p className="text-sm text-destructive">{cardLoadError}</p>}
+            <p className="text-xs text-muted-foreground">Secured by Square</p>
           </fieldset>
 
           {errorMsg && (

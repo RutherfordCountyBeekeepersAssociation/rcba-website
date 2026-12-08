@@ -24,15 +24,20 @@ interface SubmitPayload {
 }
 
 export async function handleSubmit(req: Request, env: Env): Promise<Response> {
+  const started = Date.now();
   let payload: SubmitPayload;
   try {
     payload = (await req.json()) as SubmitPayload;
   } catch {
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "parse_json" }));
     return json({ error: "invalid json" }, 400);
   }
 
   const err = validate(payload);
-  if (err) return json({ error: err }, 400);
+  if (err) {
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "validate", reason: err, type: payload.registrationType }));
+    return json({ error: err }, 400);
+  }
 
   // Server-side price — never trust the client.
   const amountCents = SCHOOL_2027_PRICING[payload.registrationType];
@@ -56,7 +61,10 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     idempotencyKey: `${payload.idempotencyKey}-order`,
     note,
   });
-  if (!order.ok) return json({ error: "order_failed", detail: order.detail }, 502);
+  if (!order.ok) {
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "square_order", type: payload.registrationType, amountCents, detail: order.detail, ms: Date.now() - started }));
+    return json({ error: "order_failed", detail: order.detail }, 502);
+  }
 
   const charge = await chargeSquare(env, {
     token: payload.cardToken,
@@ -66,7 +74,10 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     buyerEmail: a1.email,
     note,
   });
-  if (!charge.ok) return json({ error: "payment_failed", detail: charge.detail }, 402);
+  if (!charge.ok) {
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "square_charge", type: payload.registrationType, amountCents, detail: charge.detail, ms: Date.now() - started }));
+    return json({ error: "payment_failed", detail: charge.detail }, 402);
+  }
 
   // Charge succeeded — never fail the response on a Sheets error, or the
   // caller might retry and the idempotency key change could re-charge.
@@ -76,6 +87,16 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
   } catch (e: unknown) {
     sheetsWarning = e instanceof Error ? e.message : "sheets append failed";
   }
+
+  console.log(JSON.stringify({
+    event: "submit",
+    ok: true,
+    type: payload.registrationType,
+    amountCents,
+    paymentId: charge.paymentId,
+    sheetsWarning,
+    ms: Date.now() - started,
+  }));
 
   return json({ ok: true, paymentId: charge.paymentId, sheetsWarning });
 }
