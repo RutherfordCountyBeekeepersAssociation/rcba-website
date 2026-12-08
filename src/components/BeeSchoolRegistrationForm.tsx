@@ -60,6 +60,14 @@ function digitsOnly(raw: string): string {
   return raw.replace(/\D/g, "");
 }
 
+function zipFormat(raw: string): string {
+  return digitsOnly(raw).slice(0, 5);
+}
+
+function validateZip(v: string): string | null {
+  return v.length === 5 ? null : "Enter a 5-digit ZIP";
+}
+
 function validateEmail(v: string): string | null {
   return EMAIL_RE.test(v) ? null : "Enter a valid email";
 }
@@ -321,7 +329,7 @@ const AttendeeFields = ({ index, attendee, onChange, forceShowErrors }: Attendee
       <div className="grid gap-4 sm:grid-cols-3">
         <Field id={`${prefix}-city`} label="City" value={attendee.city} onChange={(v) => onChange("city", v)} required forceShowErrors={forceShowErrors} />
         <Field id={`${prefix}-state`} label="State" value={attendee.state} onChange={(v) => onChange("state", v)} required forceShowErrors={forceShowErrors} />
-        <Field id={`${prefix}-postal`} label="ZIP" inputMode="numeric" value={attendee.postal} onChange={(v) => onChange("postal", v)} format={digitsOnly} required forceShowErrors={forceShowErrors} />
+        <Field id={`${prefix}-postal`} label="ZIP" inputMode="numeric" value={attendee.postal} onChange={(v) => onChange("postal", v)} format={zipFormat} validate={validateZip} required forceShowErrors={forceShowErrors} />
       </div>
     </fieldset>
   );
