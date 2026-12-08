@@ -3,7 +3,6 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import registrationPdf from "@/assets/2027-bee-school-registration.pdf.asset.json";
 import { SCHOOL_2027 } from "@/lib/bee-school-2027";
@@ -49,6 +48,26 @@ const REFERRAL_OPTIONS = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function formatPhone(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 10);
+  if (d.length === 0) return "";
+  if (d.length <= 3) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
+function digitsOnly(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
+function validateEmail(v: string): string | null {
+  return EMAIL_RE.test(v) ? null : "Enter a valid email";
+}
+
+function validatePhone(v: string): string | null {
+  return digitsOnly(v).length === 10 ? null : "Enter a 10-digit phone number";
+}
+
 function newIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -60,9 +79,10 @@ export const BeeSchoolRegistrationForm = () => {
 
   const [registrationType, setRegistrationType] = useState<RegistrationType>("individual");
   const [attendees, setAttendees] = useState<Attendee[]>([emptyAttendee(), emptyAttendee()]);
-  const [referral, setReferral] = useState<string[]>([]);
+  const [referral, setReferral] = useState<string>("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [forceShowErrors, setForceShowErrors] = useState(false);
   const idempotencyKey = useMemo(() => newIdempotencyKey(), []);
 
   const canFamily = seats.status === "loaded" && seats.seats.remaining >= 2;
@@ -75,12 +95,10 @@ export const BeeSchoolRegistrationForm = () => {
         : null;
   const isLoadingSeats = seats.status === "loading";
 
-  // Auto-switch to Individual when Family can no longer fit.
   useEffect(() => {
     if (!canFamily && registrationType === "family") setRegistrationType("individual");
   }, [canFamily, registrationType]);
 
-  // Mount the Square card element only once we know registration is open.
   const { ready: cardReady, loadError: cardLoadError, tokenize } = useSquareCard(
     "card-container",
     closedReason !== null || isLoadingSeats,
@@ -93,16 +111,12 @@ export const BeeSchoolRegistrationForm = () => {
     setAttendees((prev) => prev.map((a, i) => (i === idx ? { ...a, [field]: value } : a)));
   };
 
-  const toggleReferral = (option: string, checked: boolean) => {
-    setReferral((prev) => (checked ? [...prev, option] : prev.filter((o) => o !== option)));
-  };
-
   const validate = (): string | null => {
     for (let i = 0; i < activeCount; i++) {
       const a = attendees[i];
       if (!a.firstName.trim() || !a.lastName.trim()) return `Attendee ${i + 1}: name is required`;
       if (!EMAIL_RE.test(a.email)) return `Attendee ${i + 1}: valid email is required`;
-      if (!a.phone.trim()) return `Attendee ${i + 1}: phone is required`;
+      if (digitsOnly(a.phone).length !== 10) return `Attendee ${i + 1}: 10-digit phone is required`;
       if (!a.address1.trim() || !a.city.trim() || !a.state.trim() || !a.postal.trim()) {
         return `Attendee ${i + 1}: full address is required`;
       }
@@ -114,6 +128,7 @@ export const BeeSchoolRegistrationForm = () => {
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
+    setForceShowErrors(true);
     const validationErr = validate();
     if (validationErr) {
       setErrorMsg(validationErr);
@@ -174,7 +189,7 @@ export const BeeSchoolRegistrationForm = () => {
         )}
 
         {!isLoadingSeats && !closedReason && (
-        <form onSubmit={onSubmit} className="space-y-10">
+        <form onSubmit={onSubmit} className="space-y-10" noValidate>
           <fieldset className="space-y-4">
             <legend className="text-xl font-semibold mb-2">Registration type</legend>
             <RadioGroup
@@ -213,26 +228,29 @@ export const BeeSchoolRegistrationForm = () => {
               index={idx}
               attendee={attendees[idx]}
               onChange={(field, value) => updateAttendee(idx, field, value)}
+              forceShowErrors={forceShowErrors}
             />
           ))}
 
           <fieldset className="space-y-3">
             <legend className="text-xl font-semibold mb-2">How did you hear about us?</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <RadioGroup
+              value={referral}
+              onValueChange={setReferral}
+              className="grid gap-3 sm:grid-cols-2"
+            >
               {REFERRAL_OPTIONS.map((opt) => (
                 <Label key={opt} className="flex items-center gap-3 cursor-pointer">
-                  <Checkbox
-                    checked={referral.includes(opt)}
-                    onCheckedChange={(checked) => toggleReferral(opt, checked === true)}
-                  />
+                  <RadioGroupItem value={opt} />
                   <span>{opt}</span>
                 </Label>
               ))}
-            </div>
+            </RadioGroup>
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-xl font-semibold mb-2">Payment — ${totalDollars}</legend>
+            <legend className="text-xl font-semibold mb-2">Total</legend>
+            <p className="text-3xl font-bold text-foreground">${totalDollars}.00</p>
             <p className="text-sm text-muted-foreground">
               Your card is tokenized in your browser and charged by Square. We never see your card number.
             </p>
@@ -245,7 +263,7 @@ export const BeeSchoolRegistrationForm = () => {
           )}
 
           <Button type="submit" size="lg" disabled={status === "submitting" || !cardReady}>
-            {status === "submitting" ? "Processing…" : `Register and pay $${totalDollars}`}
+            {status === "submitting" ? "Processing…" : "Confirm and pay"}
           </Button>
         </form>
         )}
@@ -285,26 +303,27 @@ interface AttendeeFieldsProps {
   index: number;
   attendee: Attendee;
   onChange: (field: keyof Attendee, value: string) => void;
+  forceShowErrors: boolean;
 }
 
-const AttendeeFields = ({ index, attendee, onChange }: AttendeeFieldsProps) => {
+const AttendeeFields = ({ index, attendee, onChange, forceShowErrors }: AttendeeFieldsProps) => {
   const prefix = `att-${index}`;
   const heading = index === 0 ? "Attendee 1" : "Attendee 2";
   return (
     <fieldset className="space-y-4">
       <legend className="text-xl font-semibold mb-2">{heading}</legend>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={`${prefix}-first`} label="First name" value={attendee.firstName} onChange={(v) => onChange("firstName", v)} required />
-        <Field id={`${prefix}-last`} label="Last name" value={attendee.lastName} onChange={(v) => onChange("lastName", v)} required />
-        <Field id={`${prefix}-email`} label="Email" type="email" value={attendee.email} onChange={(v) => onChange("email", v)} required />
-        <Field id={`${prefix}-phone`} label="Phone" type="tel" value={attendee.phone} onChange={(v) => onChange("phone", v)} required />
+        <Field id={`${prefix}-first`} label="First name" value={attendee.firstName} onChange={(v) => onChange("firstName", v)} required forceShowErrors={forceShowErrors} />
+        <Field id={`${prefix}-last`} label="Last name" value={attendee.lastName} onChange={(v) => onChange("lastName", v)} required forceShowErrors={forceShowErrors} />
+        <Field id={`${prefix}-email`} label="Email" type="email" inputMode="email" value={attendee.email} onChange={(v) => onChange("email", v)} validate={validateEmail} required forceShowErrors={forceShowErrors} />
+        <Field id={`${prefix}-phone`} label="Phone" type="tel" inputMode="tel" value={attendee.phone} onChange={(v) => onChange("phone", v)} format={formatPhone} validate={validatePhone} required forceShowErrors={forceShowErrors} />
       </div>
-      <Field id={`${prefix}-address1`} label="Street address" value={attendee.address1} onChange={(v) => onChange("address1", v)} required />
+      <Field id={`${prefix}-address1`} label="Street address" value={attendee.address1} onChange={(v) => onChange("address1", v)} required forceShowErrors={forceShowErrors} />
       <Field id={`${prefix}-address2`} label="Address line 2" value={attendee.address2} onChange={(v) => onChange("address2", v)} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field id={`${prefix}-city`} label="City" value={attendee.city} onChange={(v) => onChange("city", v)} required />
-        <Field id={`${prefix}-state`} label="State" value={attendee.state} onChange={(v) => onChange("state", v)} required />
-        <Field id={`${prefix}-postal`} label="ZIP" value={attendee.postal} onChange={(v) => onChange("postal", v)} required />
+        <Field id={`${prefix}-city`} label="City" value={attendee.city} onChange={(v) => onChange("city", v)} required forceShowErrors={forceShowErrors} />
+        <Field id={`${prefix}-state`} label="State" value={attendee.state} onChange={(v) => onChange("state", v)} required forceShowErrors={forceShowErrors} />
+        <Field id={`${prefix}-postal`} label="ZIP" inputMode="numeric" value={attendee.postal} onChange={(v) => onChange("postal", v)} format={digitsOnly} required forceShowErrors={forceShowErrors} />
       </div>
     </fieldset>
   );
@@ -316,15 +335,39 @@ interface FieldProps {
   value: string;
   onChange: (v: string) => void;
   type?: string;
+  inputMode?: "text" | "numeric" | "tel" | "email" | "url" | "search" | "decimal" | "none";
   required?: boolean;
+  format?: (raw: string) => string;
+  validate?: (value: string) => string | null;
+  forceShowErrors?: boolean;
 }
 
-const Field = ({ id, label, value, onChange, type = "text", required }: FieldProps) => (
-  <div className="space-y-1.5">
-    <Label htmlFor={id}>
-      {label}
-      {required && <span aria-hidden="true" className="text-secondary"> *</span>}
-    </Label>
-    <Input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} />
-  </div>
-);
+const Field = ({ id, label, value, onChange, type = "text", inputMode, required, format, validate, forceShowErrors }: FieldProps) => {
+  const [touched, setTouched] = useState(false);
+  const show = touched || !!forceShowErrors;
+  const error = (() => {
+    if (!show) return null;
+    if (required && !value.trim()) return "Required";
+    if (value && validate) return validate(value);
+    return null;
+  })();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>
+        {label}
+        {required && <span aria-hidden="true" className="text-secondary"> *</span>}
+      </Label>
+      <Input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        value={value}
+        onChange={(e) => onChange(format ? format(e.target.value) : e.target.value)}
+        onBlur={() => setTouched(true)}
+        aria-required={required || undefined}
+        aria-invalid={error ? true : undefined}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+};

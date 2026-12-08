@@ -18,7 +18,7 @@ interface Attendee {
 interface SubmitPayload {
   registrationType: RegistrationType;
   attendees: Attendee[];
-  referral: string[];
+  referral: string;
   cardToken: string;
   idempotencyKey: string;
 }
@@ -110,7 +110,7 @@ function buildRow(p: SubmitPayload, amountCents: number, paymentId: string): str
     blank(a2?.state),                           // R: Add'l State / Province
     blank(a2?.postal),                          // S: Add'l Postal / Zip
     blank(a2?.phone),                           // T: Add'l Phone
-    p.referral.join(", "),                      // U: How did you hear
+    p.referral,                                 // U: How did you hear
     paymentId,                                  // V: Submission ID (Square payment ID)
   ];
 }
