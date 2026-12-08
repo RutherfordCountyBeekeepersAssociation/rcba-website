@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,7 +65,26 @@ export const BeeSchoolRegistrationForm = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const idempotencyKey = useMemo(() => newIdempotencyKey(), []);
 
-  const { ready: cardReady, loadError: cardLoadError, tokenize } = useSquareCard("card-container");
+  const canFamily = seats.status === "loaded" && seats.seats.remaining >= 2;
+  const canIndividual = seats.status === "loaded" && seats.seats.remaining >= 1;
+  const closedReason: string | null =
+    seats.status === "error"
+      ? "Online registration is temporarily unavailable. Please try again shortly or email rutherfordcountyncbeekeepers@gmail.com to register by mail."
+      : seats.status === "loaded" && !canIndividual
+        ? "This class is full. Email rutherfordcountyncbeekeepers@gmail.com to join the waitlist."
+        : null;
+  const isLoadingSeats = seats.status === "loading";
+
+  // Auto-switch to Individual when Family can no longer fit.
+  useEffect(() => {
+    if (!canFamily && registrationType === "family") setRegistrationType("individual");
+  }, [canFamily, registrationType]);
+
+  // Mount the Square card element only once we know registration is open.
+  const { ready: cardReady, loadError: cardLoadError, tokenize } = useSquareCard(
+    "card-container",
+    closedReason !== null || isLoadingSeats,
+  );
 
   const activeCount = registrationType === "family" ? 2 : 1;
   const totalDollars = registrationType === "family" ? SCHOOL_2027.familyPrice : SCHOOL_2027.individualPrice;
@@ -144,6 +163,17 @@ export const BeeSchoolRegistrationForm = () => {
           Payment is processed securely by Square. Your spot is confirmed once payment is complete.
         </p>
 
+        {isLoadingSeats && (
+          <p className="text-muted-foreground mb-8">Checking current availability…</p>
+        )}
+
+        {closedReason && (
+          <div role="alert" className="mb-10 rounded-lg border border-border bg-card p-6">
+            <p className="font-semibold text-foreground">{closedReason}</p>
+          </div>
+        )}
+
+        {!isLoadingSeats && !closedReason && (
         <form onSubmit={onSubmit} className="space-y-10">
           <fieldset className="space-y-4">
             <legend className="text-xl font-semibold mb-2">Registration type</legend>
@@ -159,11 +189,19 @@ export const BeeSchoolRegistrationForm = () => {
                   <span className="block text-sm text-muted-foreground">One person</span>
                 </span>
               </Label>
-              <Label className="flex items-start gap-3 rounded-lg border border-border p-4 cursor-pointer has-[[data-state=checked]]:border-secondary">
-                <RadioGroupItem value="family" className="mt-1" />
+              <Label
+                className={`flex items-start gap-3 rounded-lg border border-border p-4 has-[[data-state=checked]]:border-secondary ${
+                  canFamily ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+                }`}
+              >
+                <RadioGroupItem value="family" className="mt-1" disabled={!canFamily} />
                 <span>
                   <span className="block font-semibold">Family — ${SCHOOL_2027.familyPrice}</span>
-                  <span className="block text-sm text-muted-foreground">Two immediate family members</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {canFamily
+                      ? "Two immediate family members"
+                      : "Not enough seats remain for a family registration"}
+                  </span>
                 </span>
               </Label>
             </RadioGroup>
@@ -210,6 +248,7 @@ export const BeeSchoolRegistrationForm = () => {
             {status === "submitting" ? "Processing…" : `Register and pay $${totalDollars}`}
           </Button>
         </form>
+        )}
 
         <div className="mt-14 border-t border-border pt-8">
           <h3 className="text-xl font-semibold mb-3">Mail-in registration</h3>

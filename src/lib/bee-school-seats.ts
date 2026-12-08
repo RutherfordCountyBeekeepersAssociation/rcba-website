@@ -29,11 +29,10 @@ const TIERS: Tier[] = [
 const seat = (n: number) => (n === 1 ? "seat" : "seats");
 const remain = (n: number) => (n === 1 ? "remains" : "remain");
 
-// Pull the live JSON straight from GitHub so cron-committed seat updates
-// show up without waiting for a site redeploy. Falls back to the copy
-// bundled with the build if the raw fetch fails (offline, CORS hiccup, etc).
-const LIVE_URL = "https://raw.githubusercontent.com/RutherfordCountyBeekeepersAssociation/rcba-website/main/public/bee-school-seats.json";
-const FALLBACK_URL = "/bee-school-seats.json";
+// Live counts straight from the Worker, which reads the Native tab of the
+// registrations Sheet. On fetch failure the hook returns "error" and
+// callers should close registration rather than guess at availability.
+const SEATS_URL = "/api/seats";
 
 const fetchSeats = async (url: string, signal: AbortSignal): Promise<BeeSchoolSeats> => {
   const res = await fetch(url, { signal, cache: "no-cache" });
@@ -46,11 +45,7 @@ export const useBeeSchoolSeats = (): SeatsState => {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchSeats(LIVE_URL, controller.signal)
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") throw error;
-        return fetchSeats(FALLBACK_URL, controller.signal);
-      })
+    fetchSeats(SEATS_URL, controller.signal)
       .then((data: BeeSchoolSeats) => setState({ status: "loaded", seats: data }))
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;

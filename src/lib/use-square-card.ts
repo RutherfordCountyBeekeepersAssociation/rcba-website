@@ -36,12 +36,13 @@ function loadSquareSdk(): Promise<void> {
   return sdkPromise;
 }
 
-export function useSquareCard(containerId: string) {
+export function useSquareCard(containerId: string, skip = false) {
   const cardRef = useRef<SquareCard | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (skip) return;
     let cancelled = false;
     (async () => {
       try {
@@ -62,7 +63,7 @@ export function useSquareCard(containerId: string) {
       cardRef.current?.destroy().catch(() => {});
       cardRef.current = null;
     };
-  }, [containerId]);
+  }, [containerId, skip]);
 
   async function tokenize(): Promise<string> {
     if (!cardRef.current) throw new Error("Card not ready");
