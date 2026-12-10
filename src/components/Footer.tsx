@@ -11,8 +11,11 @@ export const Footer = () => {
               Supporting local beekeepers and pollinators since our founding
             </p>
           </div>
-          <div className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} RCBA. All rights reserved.
+          <div className="text-sm text-muted-foreground text-center md:text-right">
+            <div>© {new Date().getFullYear()} RCBA. All rights reserved.</div>
+            <div className="text-xs mt-1 font-mono opacity-60">
+              build {__BUILD_SHA__} · {__BUILD_TIME__.slice(0, 10)}
+            </div>
           </div>
         </div>
       </div>
