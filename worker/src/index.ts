@@ -1,5 +1,6 @@
 import { handleSubmit } from "./submit";
 import { readSeats } from "./seats";
+import { BUILD_SHA, BUILD_TIME } from "./build-info";
 
 export interface Env {
   SQUARE_ENV: "sandbox" | "production";
@@ -24,7 +25,7 @@ export default {
         return json({ error: e instanceof Error ? e.message : "seats read failed" }, 500);
       }
     }
-    if (url.pathname === "/api/health") return json({ ok: true });
+    if (url.pathname === "/api/health") return json({ ok: true, sha: BUILD_SHA, builtAt: BUILD_TIME });
     return json({ error: "not found" }, 404);
   },
 };
