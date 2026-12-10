@@ -35,7 +35,7 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
 
   const err = validate(payload);
   if (err) {
-    console.log(JSON.stringify({ event: "submit", ok: false, stage: "validate", reason: err, type: payload.registrationType }));
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "validate", reason: err, type: payload.registrationType, email: payload.attendees?.[0]?.email }));
     return json({ error: err }, 400);
   }
 
@@ -62,7 +62,7 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     note,
   });
   if (!order.ok) {
-    console.log(JSON.stringify({ event: "submit", ok: false, stage: "square_order", type: payload.registrationType, amountCents, detail: order.detail, ms: Date.now() - started }));
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "square_order", type: payload.registrationType, email: a1.email, amountCents, detail: order.detail, ms: Date.now() - started }));
     return json({ error: "order_failed", detail: order.detail }, 502);
   }
 
@@ -75,7 +75,7 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     note,
   });
   if (!charge.ok) {
-    console.log(JSON.stringify({ event: "submit", ok: false, stage: "square_charge", type: payload.registrationType, amountCents, detail: charge.detail, ms: Date.now() - started }));
+    console.log(JSON.stringify({ event: "submit", ok: false, stage: "square_charge", type: payload.registrationType, email: a1.email, amountCents, detail: charge.detail, ms: Date.now() - started }));
     return json({ error: "payment_failed", detail: charge.detail }, 402);
   }
 
@@ -92,6 +92,7 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     event: "submit",
     ok: true,
     type: payload.registrationType,
+    email: a1.email,
     amountCents,
     paymentId: charge.paymentId,
     sheetsWarning,
