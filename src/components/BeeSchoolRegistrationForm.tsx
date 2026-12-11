@@ -163,12 +163,11 @@ export const BeeSchoolRegistrationForm = () => {
         setStatus("error");
         return;
       }
-      if (body.receiptUrl) {
-        try {
-          sessionStorage.setItem("beeSchoolReceiptUrl", body.receiptUrl);
-        } catch {
-          // Safari private mode / storage disabled — receipt still goes via email.
-        }
+      try {
+        if (body.receiptUrl) sessionStorage.setItem("beeSchoolReceiptUrl", body.receiptUrl);
+        sessionStorage.setItem("beeSchoolEmail", attendees[0].email);
+      } catch {
+        // Safari private mode / storage disabled — receipt still goes via email.
       }
       setStatus("success");
       window.location.assign("/thank-you?type=bee-school");

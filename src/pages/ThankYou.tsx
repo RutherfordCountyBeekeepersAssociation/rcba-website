@@ -22,7 +22,8 @@ const CONTENT: Record<string, { title: string; body: string }> = {
   },
   "bee-school": {
     title: "You're registered for Bee School 2027!",
-    body: "We've emailed you a Square receipt — check your inbox (and spam folder, just in case). Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch before then. Questions? Email rutherfordcountyncbeekeepers@gmail.com.",
+    // body is built dynamically in the component to interpolate the attendee's email.
+    body: "",
   },
   default: {
     title: "Thank You!",
@@ -36,17 +37,26 @@ const ThankYou = () => {
   const type = (searchParams.get("type") || "").toLowerCase();
   const content = CONTENT[type] ?? CONTENT.default;
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
     if (type !== "bee-school") return;
     try {
-      const stored = sessionStorage.getItem("beeSchoolReceiptUrl");
-      if (stored) setReceiptUrl(stored);
+      const storedUrl = sessionStorage.getItem("beeSchoolReceiptUrl");
+      if (storedUrl) setReceiptUrl(storedUrl);
+      const storedEmail = sessionStorage.getItem("beeSchoolEmail");
+      if (storedEmail) setEmail(storedEmail);
       sessionStorage.removeItem("beeSchoolReceiptUrl");
+      sessionStorage.removeItem("beeSchoolEmail");
     } catch {
       // Storage disabled — button just won't show.
     }
   }, [type]);
+
+  const bodyText =
+    type === "bee-school"
+      ? `We've emailed your Square receipt${email ? ` to ${email}` : ""} — check your inbox (and spam folder, just in case). Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch before then. Questions? Email rutherfordcountyncbeekeepers@gmail.com.`
+      : content.body;
 
   const fire = useCallback(() => {
     const end = Date.now() + 1200;
@@ -88,7 +98,7 @@ const ThankYou = () => {
             <Heart className="h-8 w-8 text-primary" />
           </div>
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">{content.title}</h1>
-          <p className="text-muted-foreground leading-relaxed mb-8">{content.body}</p>
+          <p className="text-muted-foreground leading-relaxed mb-8">{bodyText}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {receiptUrl && (
               <Button asChild variant="secondary">
