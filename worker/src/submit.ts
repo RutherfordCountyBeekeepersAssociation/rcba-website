@@ -88,6 +88,22 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     sheetsWarning = e instanceof Error ? e.message : "sheets append failed";
   }
 
+  let emailWarning: string | null = null;
+  if (charge.receiptUrl) {
+    try {
+      emailWarning = await sendReceiptEmail(env, {
+        to: a1.email,
+        firstName: a1.firstName,
+        receiptUrl: charge.receiptUrl,
+        registrationType: payload.registrationType,
+      });
+    } catch (e: unknown) {
+      emailWarning = e instanceof Error ? e.message : "email send failed";
+    }
+  } else {
+    emailWarning = "no receipt_url from square";
+  }
+
   console.log(JSON.stringify({
     event: "submit",
     ok: true,
@@ -96,10 +112,11 @@ export async function handleSubmit(req: Request, env: Env): Promise<Response> {
     amountCents,
     paymentId: charge.paymentId,
     sheetsWarning,
+    emailWarning,
     ms: Date.now() - started,
   }));
 
-  return json({ ok: true, paymentId: charge.paymentId, sheetsWarning });
+  return json({ ok: true, paymentId: charge.paymentId, receiptUrl: charge.receiptUrl, sheetsWarning, emailWarning });
 }
 
 function buildRow(p: SubmitPayload, amountCents: number, paymentId: string): string[] {
@@ -221,5 +238,66 @@ async function chargeSquare(env: Env, input: ChargeInput) {
   });
   const body: any = await res.json().catch(() => ({}));
   if (!res.ok) return { ok: false as const, detail: body.errors ?? body };
-  return { ok: true as const, paymentId: body.payment?.id as string };
+  return {
+    ok: true as const,
+    paymentId: body.payment?.id as string,
+    receiptUrl: body.payment?.receipt_url as string | undefined,
+  };
+}
+
+interface ReceiptEmailInput {
+  to: string;
+  firstName: string;
+  receiptUrl: string;
+  registrationType: RegistrationType;
+}
+
+async function sendReceiptEmail(env: Env, input: ReceiptEmailInput): Promise<string | null> {
+  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return "resend not configured";
+  const regLabel = input.registrationType === "family" ? "Family" : "Individual";
+  const subject = "Your Bee School 2027 receipt";
+  const text = `Hi ${input.firstName},
+
+Thanks for registering for Rutherford County Beekeepers Association's Bee School 2027 (${regLabel} registration). Your payment went through — here's your Square receipt:
+
+${input.receiptUrl}
+
+Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch with more details before then.
+
+Questions? Email rutherfordcountyncbeekeepers@gmail.com. (Replies to this message are not monitored.)
+
+— Rutherford County Beekeepers Association`;
+  const html = `<p>Hi ${escapeHtml(input.firstName)},</p>
+<p>Thanks for registering for Rutherford County Beekeepers Association's Bee School 2027 (${regLabel} registration). Your payment went through — here's your Square receipt:</p>
+<p><a href="${escapeAttr(input.receiptUrl)}">View your Square receipt</a></p>
+<p>Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch with more details before then.</p>
+<p>Questions? Email <a href="mailto:rutherfordcountyncbeekeepers@gmail.com">rutherfordcountyncbeekeepers@gmail.com</a>. <em>(Replies to this message are not monitored.)</em></p>
+<p>— Rutherford County Beekeepers Association</p>`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env.RESEND_FROM_EMAIL,
+      to: [input.to],
+      subject,
+      text,
+      html,
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    return `resend ${res.status}: ${detail.slice(0, 200)}`;
+  }
+  return null;
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function escapeAttr(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 }

@@ -1,5 +1,5 @@
-import { useEffect, useCallback } from "react";
-import { Home, Heart } from "lucide-react";
+import { useEffect, useCallback, useState } from "react";
+import { Home, Heart, Receipt } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { Footer } from "@/components/Footer";
@@ -22,7 +22,7 @@ const CONTENT: Record<string, { title: string; body: string }> = {
   },
   "bee-school": {
     title: "You're registered for Bee School 2027!",
-    body: "A receipt is on its way from Square. Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch before then. Questions? Email rutherfordcountyncbeekeepers@gmail.com.",
+    body: "We've emailed you a Square receipt — check your inbox (and spam folder, just in case). Classes begin Saturday, January 16, 2027 at Isothermal Community College. We'll be in touch before then. Questions? Email rutherfordcountyncbeekeepers@gmail.com.",
   },
   default: {
     title: "Thank You!",
@@ -35,6 +35,18 @@ const ThankYou = () => {
   const [searchParams] = useSearchParams();
   const type = (searchParams.get("type") || "").toLowerCase();
   const content = CONTENT[type] ?? CONTENT.default;
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (type !== "bee-school") return;
+    try {
+      const stored = sessionStorage.getItem("beeSchoolReceiptUrl");
+      if (stored) setReceiptUrl(stored);
+      sessionStorage.removeItem("beeSchoolReceiptUrl");
+    } catch {
+      // Storage disabled — button just won't show.
+    }
+  }, [type]);
 
   const fire = useCallback(() => {
     const end = Date.now() + 1200;
@@ -78,6 +90,14 @@ const ThankYou = () => {
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">{content.title}</h1>
           <p className="text-muted-foreground leading-relaxed mb-8">{content.body}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            {receiptUrl && (
+              <Button asChild variant="secondary">
+                <a href={receiptUrl} target="_blank" rel="noopener noreferrer">
+                  <Receipt className="mr-2 h-4 w-4" />
+                  View Square Receipt
+                </a>
+              </Button>
+            )}
             <Button onClick={() => navigate("/")}>Return Home</Button>
             <Button variant="outline" onClick={fire}>
               Celebrate Again

@@ -9,6 +9,8 @@ export interface Env {
   GOOGLE_SHEET_ID: string;
   GOOGLE_SA_EMAIL: string;
   GOOGLE_SA_PRIVATE_KEY: string;
+  RESEND_API_KEY: string;
+  RESEND_FROM_EMAIL: string;
 }
 
 export default {

@@ -157,11 +157,18 @@ export const BeeSchoolRegistrationForm = () => {
           idempotencyKey,
         }),
       });
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      const body = (await res.json().catch(() => ({}))) as { error?: string; receiptUrl?: string };
       if (!res.ok) {
         setErrorMsg(body.error ?? `Submission failed (${res.status})`);
         setStatus("error");
         return;
+      }
+      if (body.receiptUrl) {
+        try {
+          sessionStorage.setItem("beeSchoolReceiptUrl", body.receiptUrl);
+        } catch {
+          // Safari private mode / storage disabled — receipt still goes via email.
+        }
       }
       setStatus("success");
       window.location.assign("/thank-you?type=bee-school");
