@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import registrationPdf from "@/assets/2027-bee-school-registration.pdf.asset.json";
 import { SCHOOL_2027 } from "@/lib/bee-school-2027";
 import { getSeatsMessage, useBeeSchoolSeats } from "@/lib/bee-school-seats";
 import { useSquareCard } from "@/lib/use-square-card";
@@ -288,10 +287,10 @@ export const BeeSchoolRegistrationForm = () => {
           <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
             <Button asChild variant="outline" className="self-start h-auto min-h-11 whitespace-normal">
               <a
-                href={registrationPdf.url}
+                href="/2027_Bee_School_Registration_Form.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                download="2027_Bee_School_Registration_Form_website.pdf"
+                download="2027_Bee_School_Registration_Form.pdf"
               >
                 <Download className="shrink-0" aria-hidden="true" />
                 Download Registration PDF
